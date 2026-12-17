@@ -186,7 +186,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       <header className="admin-topbar">
         <Link className="brand" href="/">
           <span className="brand-mark">K</span>
-          <span className="brand-name">Kelas <span>Kampus</span></span>
+          <span className="brand-name">Kelas <span>Kampus</span> kerjasama kuliah mandiri</span>
         </Link>
         <div className="admin-top-actions">
           <span className="admin-tag">PENGELOLAAN KELAS</span>
@@ -332,7 +332,7 @@ function Brand() {
   return (
     <Link className="brand" href="/">
       <span className="brand-mark">K</span>
-      <span className="brand-name">Kelas <span>Kampus</span></span>
+      <span className="brand-name">Kelas <span>Kampus</span> kerjasama kuliah mandiri</span>
     </Link>
   );
 }
