@@ -10,7 +10,7 @@ type LoginPageProps = {
 const errorMessages: Record<string, string> = {
   account_disabled: "Akun mahasiswa ini sedang dinonaktifkan. Hubungi admin kampus.",
   invalid_credentials: "Email atau kata sandi tidak sesuai.",
-  login_required: "Masuk dengan akun mahasiswa untuk mengakses portal.",
+  login_required: "Masuk dengan akun mahasiswa untuk mengakses kelas.",
   not_configured: "Login belum tersedia. Periksa konfigurasi Supabase aplikasi.",
   permission_check_failed: "Akses akun tidak dapat diverifikasi. Coba lagi atau hubungi admin.",
   student_access_denied: "Akun ini tidak memiliki akses mahasiswa. Hubungi admin kampus."
@@ -24,10 +24,10 @@ export default async function StudentLoginPage({ searchParams }: LoginPageProps)
       <section className="login-card">
         <Link className="brand" href="/">
           <span className="brand-mark">K</span>
-          <span className="brand-name">Kelas <span>Kampus</span></span>
+          <span className="brand-name">Kelas <span>Kuliah</span></span>
         </Link>
-        <div className="eyebrow">PORTAL MAHASISWA</div>
-        <h1>Masuk ke portal</h1>
+        <div className="eyebrow">KELAS MAHASISWA</div>
+        <h1>Masuk ke kelas</h1>
         <p className="login-intro">Gunakan email dan kata sandi yang diberikan admin kampus.</p>
         {params.error && <p className="form-error" role="alert">{errorMessages[params.error] ?? "Login tidak berhasil."}</p>}
         {params.status === "logged_out" && <p className="notice">Kamu telah keluar.</p>}
@@ -40,9 +40,8 @@ export default async function StudentLoginPage({ searchParams }: LoginPageProps)
             <span>Kata sandi</span>
             <input name="password" type="password" autoComplete="current-password" required />
           </label>
-          <button className="primary-button" type="submit">Masuk ke Portal</button>
+          <button className="primary-button" type="submit">Masuk ke Kelas</button>
         </form>
-        <Link className="back-link" href="/admin">Masuk sebagai admin</Link>
       </section>
     </main>
   );
