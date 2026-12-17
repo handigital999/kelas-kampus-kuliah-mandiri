@@ -4,7 +4,8 @@ Portal materi perkuliahan berbasis Next.js, Vercel, Supabase Auth, dan Supabase 
 
 ## Jalankan lokal
 
-1. Buat proyek Supabase, lalu jalankan `supabase/migrations/20261215000000_initial_schema.sql` melalui Supabase SQL Editor.
+1. Buat proyek Supabase, lalu jalankan file migration di `supabase/migrations/` secara berurutan melalui Supabase SQL Editor:
+   `20261215000000_initial_schema.sql`, lalu `20261216000000_student_access.sql`.
 2. Salin `.env.example` menjadi `.env.local`.
 3. Isi URL proyek dan anon/publishable key dari Supabase Project Settings → API Keys.
 4. Pasang dependensi dan jalankan aplikasi:
@@ -28,7 +29,16 @@ Portal materi perkuliahan berbasis Next.js, Vercel, Supabase Auth, dan Supabase 
    on conflict (id) do update set role = 'admin';
    ```
 
-Admin masuk dengan email dan kata sandi akun Supabase tersebut. Peran admin diperiksa di server, dan kebijakan Row Level Security membatasi perubahan database hanya untuk admin. Jangan pernah menaruh `service_role` key di variabel `NEXT_PUBLIC_*` atau di browser.
+Admin masuk dengan email dan kata sandi akun Supabase tersebut. Peran admin diperiksa di server, dan kebijakan Row Level Security membatasi perubahan database hanya untuk admin.
+
+## Akun mahasiswa
+
+1. Tambahkan `SUPABASE_SERVICE_ROLE_KEY` sebagai environment variable server (misalnya `.env.local` untuk pengembangan). Ambil key dari Supabase Project Settings → API Keys. Key ini hanya dipakai server untuk Admin API dan tidak boleh memakai awalan `NEXT_PUBLIC_` atau dikirim ke browser.
+2. Masuk ke `/admin`, lalu buat akun mahasiswa memakai email dan kata sandi awal. Pendaftaran mandiri mahasiswa tidak tersedia.
+3. Berikan email dan kata sandi kepada mahasiswa agar dapat masuk di `/login`.
+4. Admin dapat menonaktifkan atau mengaktifkan kembali akun dari daftar akun mahasiswa. Akun nonaktif tidak dapat masuk atau membaca data portal.
+
+Konfigurasikan `SUPABASE_SERVICE_ROLE_KEY` juga di environment server deployment sebelum menggunakan pengelolaan akun. Tabel program dan pertemuan hanya dapat dibaca oleh akun terautentikasi yang aktif.
 
 ## Deploy ke Vercel
 

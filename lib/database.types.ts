@@ -51,16 +51,19 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          is_active: boolean;
           role: string;
         };
         Insert: {
           created_at?: string;
           id: string;
+          is_active?: boolean;
           role?: string;
         };
         Update: {
           created_at?: string;
           id?: string;
+          is_active?: boolean;
           role?: string;
         };
         Relationships: [];

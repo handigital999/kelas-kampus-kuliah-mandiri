@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { studentLogoutAction } from "@/app/login/actions";
+import { requireStudent } from "@/lib/auth/student";
 
 export const dynamic = "force-dynamic";
 
@@ -20,15 +21,7 @@ function getSafeHttpUrl(value: string | null) {
 
 export default async function ProgramPage({ params }: ProgramPageProps) {
   const { slug } = await params;
-  const supabase = await createSupabaseServerClient();
-
-  if (!supabase) {
-    return (
-      <main className="content standalone-content">
-        <div className="notice">Supabase belum dikonfigurasi. Isi variabel lingkungan agar data kelas dapat dimuat.</div>
-      </main>
-    );
-  }
+  const { supabase } = await requireStudent();
 
   const { data: program, error: programError } = await supabase
     .from("programs")
@@ -97,6 +90,7 @@ export default async function ProgramPage({ params }: ProgramPageProps) {
           <div className="breadcrumb"><Link href="/">Portal</Link> <span> / </span> <strong>{program.name}</strong></div>
           <div className="top-actions">
             <Link className="back-link" href="/">← Kembali ke beranda</Link>
+            <form action={studentLogoutAction}><button className="secondary-button" type="submit">Keluar</button></form>
           </div>
         </header>
         <div className="content">

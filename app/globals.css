@@ -169,6 +169,16 @@ h1 { margin: 0; font-size: clamp(25px, 3vw, 32px); line-height: 1.2; letter-spac
 .add-program-form { display: grid; grid-template-columns: 1.2fr 2fr 90px auto; align-items: flex-end; gap: 12px; }
 .add-program-form .field { min-width: 0; margin: 0; }
 .add-program-form .primary-button { height: 37px; white-space: nowrap; }
+.add-student-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: flex-end; gap: 12px; }
+.add-student-form .field { min-width: 0; margin: 0; }
+.add-student-form .primary-button { height: 37px; white-space: nowrap; }
+.student-account-list { display: grid; gap: 9px; margin-top: 18px; }
+.student-account { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: white; }
+.student-account > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.student-account strong { font-size: 12px; overflow-wrap: anywhere; }
+.account-status { padding: 3px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; }
+.account-status.active { background: #eaf8f1; color: #278566; }
+.account-status.inactive { background: #fff1f1; color: #a14242; }
 .admin-meeting { margin-bottom: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 11px; background: white; }
 .admin-meeting:last-child { margin-bottom: 0; }
 .admin-meeting-title { margin: 0 0 12px; font-size: 12px; font-weight: 700; }
@@ -198,6 +208,8 @@ h1 { margin: 0; font-size: clamp(25px, 3vw, 32px); line-height: 1.2; letter-spac
   .admin-meeting-form .primary-button { grid-column: 3; justify-self: end; }
   .add-program-form { grid-template-columns: 1fr 1.5fr 80px; }
   .add-program-form .primary-button { grid-column: 3; justify-self: end; }
+  .add-student-form { grid-template-columns: 1fr 1fr; }
+  .add-student-form .primary-button { grid-column: 2; justify-self: end; }
 }
 @media (max-width: 760px) {
   .sidebar { width: 70px; align-items: center; padding: 20px 8px 14px; }
@@ -249,6 +261,8 @@ h1 { margin: 0; font-size: clamp(25px, 3vw, 32px); line-height: 1.2; letter-spac
   .admin-toolbar { align-items: stretch; flex-direction: column; }
   .add-program-form { grid-template-columns: 1fr; }
   .add-program-form .primary-button { grid-column: auto; justify-self: start; }
+  .add-student-form { grid-template-columns: 1fr; }
+  .add-student-form .primary-button { grid-column: auto; justify-self: start; }
   .program-filter { width: 100%; }
   .admin-meeting { padding: 13px; }
   .admin-meeting-form { grid-template-columns: 1fr; }

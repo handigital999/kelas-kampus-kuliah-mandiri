@@ -1,5 +1,15 @@
 import Link from "next/link";
-import { addMeetingAction, addProgramAction, deleteMeetingAction, loginAction, logoutAction, updateMeetingAction } from "@/app/admin/actions";
+import {
+  addMeetingAction,
+  addProgramAction,
+  createStudentAction,
+  deleteMeetingAction,
+  loginAction,
+  logoutAction,
+  setStudentActiveAction,
+  updateMeetingAction
+} from "@/app/admin/actions";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +23,9 @@ const errorMessages: Record<string, string> = {
   login_required: "Silakan masuk terlebih dahulu.",
   not_admin: "Akun ini belum diberi akses admin.",
   permission_check_failed: "Peran admin tidak dapat diverifikasi. Periksa profil dan kebijakan database.",
+  admin_api_not_configured: "Pengelolaan akun mahasiswa belum aktif. Isi SUPABASE_SERVICE_ROLE_KEY di server.",
+  invalid_student: "Periksa kembali email, kata sandi (minimal 8 karakter), atau akun mahasiswa.",
+  student_save_failed: "Perubahan akun mahasiswa gagal disimpan. Periksa konfigurasi Supabase.",
   invalid_meeting: "Periksa kembali nomor pertemuan, judul, dan URL materi.",
   invalid_program: "Periksa kembali nama, keterangan, dan ikon program studi.",
   save_failed: "Perubahan gagal disimpan. Periksa kembali data dan koneksi database.",
@@ -24,7 +37,9 @@ const statusMessages: Record<string, string> = {
   saved: "Perubahan materi tersimpan.",
   added: "Pertemuan baru berhasil ditambahkan.",
   program_added: "Program studi baru berhasil ditambahkan.",
-  deleted: "Pertemuan berhasil dihapus."
+  deleted: "Pertemuan berhasil dihapus.",
+  student_added: "Akun mahasiswa berhasil dibuat.",
+  student_updated: "Status akun mahasiswa berhasil diperbarui."
 };
 
 export default async function AdminPage({ searchParams }: AdminPageProps) {
@@ -107,6 +122,49 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
     );
   }
 
+  let studentAccounts: { id: string; email: string; isActive: boolean }[] | null = null;
+  let studentAccountsError: "not_configured" | "load_failed" | null = null;
+  const adminClient = createSupabaseAdminClient();
+  if (!adminClient) {
+    studentAccountsError = "not_configured";
+  } else {
+    const { data: studentProfiles, error: studentProfilesError } = await adminClient
+      .from("profiles")
+      .select("id, is_active")
+      .eq("role", "student");
+
+    if (studentProfilesError) {
+      console.error("Gagal memuat profil mahasiswa:", studentProfilesError);
+      studentAccountsError = "load_failed";
+    } else {
+      const profilesById = new Map(studentProfiles.map(student => [student.id, student.is_active]));
+      const authUsers = [];
+      let page = 1;
+      while (true) {
+        const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: 1000 });
+        if (error) {
+          console.error("Gagal memuat akun mahasiswa:", error.message);
+          studentAccountsError = "load_failed";
+          break;
+        }
+        authUsers.push(...data.users);
+        if (data.users.length < 1000) break;
+        page += 1;
+      }
+
+      if (!studentAccountsError) {
+        studentAccounts = authUsers
+          .filter(user => profilesById.has(user.id))
+          .map(user => ({
+            id: user.id,
+            email: user.email ?? "(email tidak tersedia)",
+            isActive: profilesById.get(user.id) ?? false
+          }))
+          .sort((a, b) => a.email.localeCompare(b.email));
+      }
+    }
+  }
+
   const [{ data: programs, error: programsError }, { data: meetings, error: meetingsError }] = await Promise.all([
     supabase.from("programs").select("id, name, icon").order("name"),
     supabase.from("meetings").select("id, program_id, meeting_number, title, description, link").order("program_id").order("meeting_number")
@@ -147,6 +205,53 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       {(programsError || meetingsError) && (
         <p className="notice error-notice">Data admin gagal dimuat. Periksa koneksi dan kebijakan database.</p>
       )}
+
+      <section className="admin-program admin-add-program">
+        <div className="admin-program-heading">
+          <div>
+            <h2>Kelola Akun Mahasiswa</h2>
+            <p>Buat akun login dan aktifkan atau nonaktifkan akses mahasiswa.</p>
+          </div>
+        </div>
+        <form action={createStudentAction} className="add-student-form">
+          <label className="field">
+            <span>Email mahasiswa</span>
+            <input name="email" type="email" maxLength={254} autoComplete="off" required />
+          </label>
+          <label className="field">
+            <span>Kata sandi awal (minimal 8 karakter)</span>
+            <input name="password" type="password" minLength={8} maxLength={128} autoComplete="new-password" required />
+          </label>
+          <button className="primary-button" type="submit">＋ Buat Akun</button>
+        </form>
+        {studentAccountsError === "not_configured" && (
+          <p className="notice error-notice">Atur SUPABASE_SERVICE_ROLE_KEY di environment server agar admin dapat mengelola akun.</p>
+        )}
+        {studentAccountsError === "load_failed" && (
+          <p className="notice error-notice">Daftar akun mahasiswa gagal dimuat. Periksa koneksi dan konfigurasi Supabase.</p>
+        )}
+        {studentAccounts && (
+          <div className="student-account-list">
+            {studentAccounts.length ? studentAccounts.map(account => (
+              <article className="student-account" key={account.id}>
+                <div>
+                  <strong>{account.email}</strong>
+                  <span className={`account-status ${account.isActive ? "active" : "inactive"}`}>
+                    {account.isActive ? "Aktif" : "Nonaktif"}
+                  </span>
+                </div>
+                <form action={setStudentActiveAction}>
+                  <input type="hidden" name="id" value={account.id} />
+                  <input type="hidden" name="active" value={String(!account.isActive)} />
+                  <button className={account.isActive ? "danger-button" : "secondary-button"} type="submit">
+                    {account.isActive ? "Nonaktifkan" : "Aktifkan"}
+                  </button>
+                </form>
+              </article>
+            )) : <div className="admin-empty">Belum ada akun mahasiswa.</div>}
+          </div>
+        )}
+      </section>
 
       <section className="admin-program admin-add-program">
         <div className="admin-program-heading">

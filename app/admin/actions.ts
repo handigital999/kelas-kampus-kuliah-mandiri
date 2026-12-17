@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 async function requireAdmin() {
@@ -207,4 +208,101 @@ export async function deleteMeetingAction(formData: FormData) {
 
   revalidatePath("/");
   redirect("/admin?status=deleted");
+}
+
+export async function createStudentAction(formData: FormData) {
+  await requireAdmin();
+  const admin = createSupabaseAdminClient();
+  if (!admin) redirect("/admin?error=admin_api_not_configured");
+
+  const email = getText(formData, "email", 254)?.toLowerCase();
+  const password = formData.get("password");
+  if (
+    !email ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    typeof password !== "string" ||
+    password.length < 8 ||
+    password.length > 128
+  ) {
+    redirect("/admin?error=invalid_student");
+  }
+
+  const { data: userData, error: createError } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true
+  });
+  if (createError || !userData.user) {
+    if (createError) console.error("Gagal membuat akun mahasiswa:", createError.message);
+    redirect("/admin?error=student_save_failed");
+  }
+
+  const { error: profileError } = await admin.from("profiles").insert({
+    id: userData.user.id,
+    role: "student",
+    is_active: true
+  });
+  if (profileError) {
+    console.error("Gagal membuat profil mahasiswa:", profileError);
+    const { error: rollbackError } = await admin.auth.admin.deleteUser(userData.user.id);
+    if (rollbackError) console.error("Gagal membersihkan akun mahasiswa:", rollbackError.message);
+    redirect("/admin?error=student_save_failed");
+  }
+
+  revalidatePath("/admin");
+  redirect("/admin?status=student_added");
+}
+
+export async function setStudentActiveAction(formData: FormData) {
+  await requireAdmin();
+  const admin = createSupabaseAdminClient();
+  if (!admin) redirect("/admin?error=admin_api_not_configured");
+
+  const id = getText(formData, "id", 64);
+  const activeValue = formData.get("active");
+  if (!id || (activeValue !== "true" && activeValue !== "false")) {
+    redirect("/admin?error=invalid_student");
+  }
+  const active = activeValue === "true";
+
+  const { data: profile, error: profileLookupError } = await admin
+    .from("profiles")
+    .select("role, is_active")
+    .eq("id", id)
+    .maybeSingle();
+  if (profileLookupError) {
+    console.error("Gagal memeriksa akun mahasiswa:", profileLookupError);
+    redirect("/admin?error=student_save_failed");
+  }
+  if (profile?.role !== "student") redirect("/admin?error=invalid_student");
+
+  if (profile.is_active === active) redirect("/admin?status=student_updated");
+
+  if (active) {
+    const { error: unbanError } = await admin.auth.admin.updateUserById(id, { ban_duration: "none" });
+    if (unbanError) {
+      console.error("Gagal mengaktifkan login mahasiswa:", unbanError.message);
+      redirect("/admin?error=student_save_failed");
+    }
+  }
+
+  const { error: updateError } = await admin
+    .from("profiles")
+    .update({ is_active: active })
+    .eq("id", id);
+  if (updateError) {
+    console.error("Gagal memperbarui status mahasiswa:", updateError);
+    redirect("/admin?error=student_save_failed");
+  }
+
+  if (!active) {
+    const { error: banError } = await admin.auth.admin.updateUserById(id, { ban_duration: "876000h" });
+    if (banError) {
+      console.error("Gagal menonaktifkan login mahasiswa:", banError.message);
+      redirect("/admin?error=student_save_failed");
+    }
+  }
+
+  revalidatePath("/admin");
+  redirect("/admin?status=student_updated");
 }

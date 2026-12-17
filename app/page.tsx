@@ -1,20 +1,11 @@
 import Link from "next/link";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { studentLogoutAction } from "@/app/login/actions";
+import { requireStudent } from "@/lib/auth/student";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const supabase = await createSupabaseServerClient();
-
-  if (!supabase) {
-    return (
-      <main className="content standalone-content">
-        <div className="notice">
-          Supabase belum dikonfigurasi. Salin `.env.example` menjadi `.env.local`, lalu isi URL dan anon key dari pengaturan proyek Supabase.
-        </div>
-      </main>
-    );
-  }
+  const { supabase, user } = await requireStudent();
 
   const [programResult, meetingResult] = await Promise.all([
     supabase.from("programs").select("id, slug, name, description, icon").order("name"),
@@ -59,8 +50,8 @@ export default async function HomePage() {
           <div className="profile">
             <div className="avatar">M</div>
             <div className="profile-copy">
-              <div className="profile-name">Mahasiswa</div>
-              <div className="profile-role">Portal perkuliahan</div>
+              <div className="profile-name">{user.email}</div>
+              <div className="profile-role">Mahasiswa</div>
             </div>
           </div>
         </div>
@@ -73,7 +64,7 @@ export default async function HomePage() {
             <div className="today">{new Intl.DateTimeFormat("id-ID", {
               weekday: "long", day: "numeric", month: "long", year: "numeric"
             }).format(new Date())}</div>
-            <div className="top-avatar" aria-label="Profil mahasiswa">M</div>
+            <form action={studentLogoutAction}><button className="secondary-button" type="submit">Keluar</button></form>
           </div>
         </header>
         <div className="content">
