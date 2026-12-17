@@ -24,7 +24,7 @@ export default async function StudentLoginPage({ searchParams }: LoginPageProps)
       <section className="login-card">
         <Link className="brand" href="/">
           <span className="brand-mark">K</span>
-          <span className="brand-name">Kelas<span>Kampus</span></span>
+          <span className="brand-name">Kelas <span>Kampus</span></span>
         </Link>
         <div className="eyebrow">PORTAL MAHASISWA</div>
         <h1>Masuk ke portal</h1>

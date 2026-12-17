@@ -59,7 +59,7 @@ export default async function ProgramPage({ params }: ProgramPageProps) {
       <aside className="sidebar">
         <Link className="brand" href="/">
           <span className="brand-mark">K</span>
-          <span className="brand-name">Kelas<span>Kampus</span></span>
+          <span className="brand-name">Kelas <span>Kampus</span></span>
         </Link>
         <div className="nav-label">MENU UTAMA</div>
         <nav aria-label="Navigasi utama">
